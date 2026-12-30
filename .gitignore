@@ -1,0 +1,10 @@
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Personal backups & archives
+gemini-folders-backup*.json
+*.zip
+*.log
