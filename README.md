@@ -1,6 +1,6 @@
-# Gemini Local Folders
+# Gemini/ChatGPT Local Folders
 
-A lightweight, privacy-first Chrome/Edge/Brave extension (Manifest V3) that adds a local nested folder organizer directly onto `gemini.google.com`.
+A lightweight, privacy-first Chrome/Edge/Brave extension (Manifest V3) that adds a local nested folder organizer directly onto `gemini.google.com` and ChatGPT.
 
 No external servers, no tracking, and no API keys required—your folder structure stays entirely in your browser (`chrome.storage.local`).
 
