@@ -1,12 +1,20 @@
 (() => {
-  const STORAGE_KEY = "gemini_local_folders_v1";
+  const IS_CHATGPT = /(^|\.)(chatgpt\.com|chat\.openai\.com)$/.test(location.hostname);
+  const SITE_NAME = IS_CHATGPT ? "ChatGPT" : "Gemini";
+  const STORAGE_KEY = IS_CHATGPT ? "chatgpt_local_folders_v1" : "gemini_local_folders_v1";
   const SETTINGS_KEY = "gemini_local_folders_settings_v1";
-  const CHAT_PATH_RE = /\/(app|gem)\/[^/?#]+/;
+  const CHAT_PATH_RE = IS_CHATGPT
+    ? /\/c\/(?!new(?:\/|$))[^/?#]+/
+    : /\/(app|gem)\/[^/?#]+/;
+  const CHAT_LINK_SELECTOR = IS_CHATGPT
+    ? 'a[href*="/c/"]'
+    : 'a[href*="/app/"], a[href*="/gem/"]';
   const MIME_EXTERNAL_CHAT = "application/x-gemini-chat";
   const MIME_SAVED_CHAT = "application/x-gemini-saved-chat";
-  const MENU_SELECTOR = '[role="menu"], .mat-mdc-menu-panel';
-  const EXCLUDE_LINK_ANCESTORS =
-    "#gemini-local-folders-host, [role='menu'], .mat-mdc-menu-panel, message-content, model-response, user-query, .markdown";
+  const MENU_SELECTOR = '[role="menu"], .mat-mdc-menu-panel, [data-radix-menu-content]';
+  const EXCLUDE_LINK_ANCESTORS = IS_CHATGPT
+    ? "#gemini-local-folders-host, [role='menu'], [data-radix-popper-content-wrapper], article, main, [data-message-author-role], .markdown"
+    : "#gemini-local-folders-host, [role='menu'], .mat-mdc-menu-panel, message-content, model-response, user-query, .markdown";
 
   const BADGE_MODES = ["name", "icon", "off"];
   const BADGE_LABELS = {
@@ -46,7 +54,7 @@
   function cleanTitle(raw) {
     return (raw || "")
       .replace(/\s+/g, " ")
-      .replace(/\s*[-–|]\s*Gemini$/i, "")
+      .replace(/\s*[-–|]\s*(Gemini|ChatGPT)$/i, "")
       .trim();
   }
 
@@ -117,7 +125,7 @@
     const el = node && node.nodeType === 1 ? node : node?.parentElement;
     if (!el) return null;
 
-    const directLink = el.closest('a[href*="/app/"], a[href*="/gem/"]');
+    const directLink = el.closest(CHAT_LINK_SELECTOR);
     if (directLink) {
       const info = extractChatFromLink(directLink);
       if (info) return info;
@@ -126,7 +134,7 @@
     let current = el;
     for (let depth = 0; depth < 5 && current; depth++) {
       if (current === document.body || current.matches?.("nav, aside, main")) break;
-      const links = current.querySelectorAll?.('a[href*="/app/"], a[href*="/gem/"]') || [];
+      const links = current.querySelectorAll?.(CHAT_LINK_SELECTOR) || [];
       const unique = new Map();
       for (const a of links) {
         const info = extractChatFromLink(a);
@@ -543,7 +551,7 @@
     }
 
     const chatMap = buildChatFolderMap();
-    const links = document.querySelectorAll('a[href*="/app/"], a[href*="/gem/"]');
+    const links = document.querySelectorAll(CHAT_LINK_SELECTOR);
 
     for (const link of links) {
       if (link.closest(EXCLUDE_LINK_ANCESTORS)) continue;
@@ -846,7 +854,7 @@
     if (!menu || menu.querySelector(".glf-injected-menuitem")) return;
 
     const text = (menu.textContent || "").toLowerCase();
-    const looksLikeChatMenu = /\b(pin|unpin|rename|delete|share)\b/.test(text);
+    const looksLikeChatMenu = /\b(pin|unpin|rename|delete|share|archive|move to project)\b/.test(text);
     const hasFreshClick = lastContextChat && Date.now() - lastContextChat.ts < 2000;
 
     if (!hasFreshClick && !looksLikeChatMenu) return;
@@ -888,7 +896,8 @@
       openFolderPicker(captured);
     });
 
-    const container = menu.querySelector(".mat-mdc-menu-content") || menu;
+    const container =
+      menu.querySelector(".mat-mdc-menu-content, [data-radix-menu-content]") || menu;
     container.append(divider, btn);
   }
 
@@ -915,8 +924,8 @@
         node.querySelectorAll?.(MENU_SELECTOR).forEach(tryInjectIntoMenu);
 
         if (
-          node.matches?.('a[href*="/app/"], a[href*="/gem/"]') ||
-          node.querySelector?.('a[href*="/app/"], a[href*="/gem/"]')
+          node.matches?.(CHAT_LINK_SELECTOR) ||
+          node.querySelector?.(CHAT_LINK_SELECTOR)
         ) {
           shouldSyncBadges = true;
         }
